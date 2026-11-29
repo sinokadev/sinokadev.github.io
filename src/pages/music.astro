@@ -8,7 +8,7 @@ import { getMusicData } from '../lib/music';
 
 const {
 	folders: musicFolders,
-	embeddedMusic,
+	entries: musicEntries,
 	totalTracks,
 	totalEmbeddedPlayers,
 	hasMusic,
@@ -26,109 +26,103 @@ const {
 			<nav class="music-toc" aria-label="음악 목차">
 				<p>목차</p>
 				<ul>
-					{musicFolders.map(({ name }, index) => (
-						<li><a href={`#music-folder-${index}`}>{name}</a></li>
-					))}
-					{embeddedMusic.map((music, index) => (
-						<li><a href={`#music-online-${index}`}>{music.title}</a></li>
+					{musicEntries.map((entry, index) => (
+						<li>
+							<a href={`#music-entry-${index}`}>
+								{entry.type === 'folder' ? entry.folder.name : entry.music.title}
+							</a>
+						</li>
 					))}
 				</ul>
 			</nav>
 
 			<div class="music-content">
 				<div class="folder-list">
-					{musicFolders.map(({ name: folder, slug, description, date, files }, index) => (
+					{musicEntries.map((entry, index) => (
 						<>
-							<section class="folder" aria-labelledby={`music-folder-${index}`}>
-								<MusicEntryHeading
-									title={folder}
-									date={date}
-									meta={`${files.length}곡`}
-									description={description}
-									id={`music-folder-${index}`}
-								/>
-								<a class="folder-page-link" href={`/music/folder/${slug.split('/').map(encodeURIComponent).join('/')}`}>
-									폴더 페이지로 이동 →
-								</a>
-								<ul>
-									{files.map((file) => (
-										<li>
-											{file.isVideo ? (
-												<VideoPlayer src={file.src} type={file.mimeType} title={file.name} description={file.description} />
-											) : file.isMidi ? (
-												<>
-													{file.date && <p class="music-date"><FormattedDate date={file.date} /></p>}
-													<p class="download-title">
-														<a href={file.permalink} class="track-page-link">{file.name}</a>
-													</p>
-													{file.description && <p class="track-description">{file.description}</p>}
-													<div class="file-links">
-														<a class="download" href={file.src} download>파일 다운로드</a>
-														<a class="track-detail-link" href={file.permalink}>전용 페이지 →</a>
-													</div>
-												</>
-											) : (
-												<AudioPlayer
-													src={file.src}
-													title={file.name}
-													description={file.description}
-													date={file.date}
-													permalink={file.permalink}
-												/>
-											)}
-										</li>
-									))}
-								</ul>
-							</section>
-							{(index < musicFolders.length - 1 || embeddedMusic.length > 0) && (
-								<hr class="folder-divider" aria-hidden="true" />
-							)}
-						</>
-					))}
-
-					{embeddedMusic.length > 0 && (
-						<section class="online-music" aria-label="온라인 음악">
-							<div class="online-list">
-								{embeddedMusic.map((music, index) => (
-									<>
-										<article class="music-embed">
+							{entry.type === 'folder' ? (
+								<section class="folder" aria-labelledby={`music-entry-${index}`}>
+									<MusicEntryHeading
+										title={entry.folder.name}
+										date={entry.folder.date}
+										meta={`${entry.folder.files.length}곡`}
+										description={entry.folder.description}
+										id={`music-entry-${index}`}
+									/>
+									<a class="folder-page-link" href={`/music/folder/${entry.folder.slug.split('/').map(encodeURIComponent).join('/')}`}>
+										폴더 페이지로 이동 →
+									</a>
+									<ul>
+										{entry.folder.files.map((file) => (
+											<li>
+												{file.isVideo ? (
+													<VideoPlayer src={file.src} type={file.mimeType} title={file.name} description={file.description} />
+												) : file.isMidi ? (
+													<>
+														{file.date && <p class="music-date"><FormattedDate date={file.date} /></p>}
+														<p class="download-title">
+															<a href={file.permalink} class="track-page-link">{file.name}</a>
+														</p>
+														{file.description && <p class="track-description">{file.description}</p>}
+														<div class="file-links">
+															<a class="download" href={file.src} download>파일 다운로드</a>
+															<a class="track-detail-link" href={file.permalink}>전용 페이지 →</a>
+														</div>
+													</>
+												) : (
+													<AudioPlayer
+														src={file.src}
+														title={file.name}
+														description={file.description}
+														date={file.date}
+														permalink={file.permalink}
+													/>
+												)}
+											</li>
+										))}
+									</ul>
+								</section>
+							) : (
+								<article class="music-embed">
 											<MusicEntryHeading
-												title={music.title}
-												meta={music.players.map((player) => player.provider).join(' · ')}
-												description={music.description}
-												id={`music-online-${index}`}
+												title={entry.music.title}
+												meta={entry.music.players.map((player) => player.provider).join(' · ')}
+												description={entry.music.description}
+												id={`music-entry-${index}`}
 											/>
 											<div class="music-players">
-												{music.players.map((player) => (
+												{entry.music.players.map((player) => (
 													<div class={`music-player music-player-${player.provider.toLowerCase()}`}>
 														{player.date && (
 															<p class="music-player-date"><FormattedDate date={player.date} /></p>
 														)}
 														<div
 															class="music-player-frame"
-															style={`--music-player-height: ${player.height}px`}
+															style={'html' in player ? undefined : `--music-player-height: ${player.height}px`}
 														>
-															<iframe
-																src={player.src}
-																title={`${music.title} - ${player.provider} 플레이어`}
-																loading="lazy"
-																height={player.height}
-																allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-																allowfullscreen
-															/>
+															{'html' in player ? (
+																<div set:html={player.html} />
+															) : (
+																<iframe
+																	src={player.src}
+																	title={`${entry.music.title} - ${player.provider} 플레이어`}
+																	loading="lazy"
+																	height={player.height}
+																	allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+																	allowfullscreen
+																/>
+															)}
 														</div>
 													</div>
 												))}
 											</div>
-										</article>
-										{index < embeddedMusic.length - 1 && (
-											<hr class="folder-divider" aria-hidden="true" />
-										)}
-									</>
-								))}
-							</div>
-						</section>
-					)}
+								</article>
+							)}
+							{index < musicEntries.length - 1 && (
+								<hr class="folder-divider" aria-hidden="true" />
+							)}
+						</>
+					))}
 				</div>
 
 				<p>이것 외에도 제 음악은 아주 많습니다! <a href="https://www.youtube.com/@sinokadev">유튜브</a>나 <a href="https://soundcloud.com/sinokadev">사운드클라우드</a>, 그리고 제 <a href="https://www.youtube.com/channel/UCihs9DsOwq1MyUBrAXp-4pA">유튜브 토픽 페이지</a>와 <a href="https://open.spotify.com/artist/0kqGQnWAyC9Bk1gOS51hZR">스포티파이</a>, <a href="https://music.apple.com/us/artist/sinoka/1830279424">애플 뮤직</a>에서 들으실 수 있습니다.</p>
@@ -345,6 +339,14 @@ const {
 		border: 0;
 		border-radius: var(--radius-image);
 		background: var(--color-white);
+	}
+
+	.music-player-custom .music-player-frame {
+		height: auto;
+	}
+
+	.music-player-custom .music-player-frame iframe {
+		height: auto;
 	}
 
 	.music-player-youtube .music-player-frame {

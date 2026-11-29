@@ -1,8 +1,12 @@
 import { readdir, stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
-import { musicFolderMetadata, musicTrackMetadata, type MusicMetadata } from '../data/musicMetadata';
-import { musicEmbeds } from '../data/musicEmbeds';
+import {
+	musicCatalog,
+	musicTrackMetadata,
+	type MusicEmbed,
+	type MusicMetadata,
+} from '../data/musicCatalog';
 
 export const MEDIA_EXTENSIONS = new Set([
 	'.3gp',
@@ -36,6 +40,12 @@ export const MEDIA_EXTENSIONS = new Set([
 
 export const VIDEO_EXTENSIONS = new Set(['.mp4', '.m4v', '.mov', '.ogv', '.webm']);
 
+const folderMetadataByName = new Map(
+	musicCatalog
+		.filter((entry) => entry.type === 'folder')
+		.map(({ folder, description, date }) => [folder, { description, date }])
+);
+
 export type MusicFile = {
 	id: string;
 	name: string;
@@ -67,18 +77,28 @@ export type MusicFolder = {
 	files: MusicFile[];
 };
 
-export type EmbeddedPlayer = {
-	provider: string;
-	src: string;
-	height: number;
-	date?: Date;
-};
+export type EmbeddedPlayer =
+	| {
+			provider: string;
+			src: string;
+			height: number;
+			date?: Date;
+	  }
+	| {
+			provider: '';
+			html: string;
+			date?: Date;
+	  };
 
 export type EmbeddedMusic = {
 	title: string;
 	description: string;
 	players: EmbeddedPlayer[];
 };
+
+export type MusicCatalogItem =
+	| { type: 'folder'; folder: MusicFolder }
+	| { type: 'embed'; music: EmbeddedMusic };
 
 export function parseMusicDate(date?: string): Date | undefined {
 	if (!date) return undefined;
@@ -119,6 +139,16 @@ export function resolveFolderDate(
 	}
 
 	return { date: undefined, dateString: undefined };
+}
+
+function compareMusicDate(
+	a: { date?: Date; name: string },
+	b: { date?: Date; name: string }
+): number {
+	if (a.date && b.date) return b.date.getTime() - a.date.getTime();
+	if (a.date) return -1;
+	if (b.date) return 1;
+	return a.name.localeCompare(b.name, 'ko');
 }
 
 export function getAudioMimeType(extension: string): string {
@@ -162,7 +192,19 @@ export function getVideoMimeType(extension: string): string {
 	}
 }
 
-export function createMusicPlayer({ url: rawUrl, date }: (typeof musicEmbeds)[number]['embeds'][number]): EmbeddedPlayer {
+export function createMusicPlayer(embed: MusicEmbed['embeds'][number]): EmbeddedPlayer {
+	if ('html' in embed) {
+		if (!embed.html.trim()) {
+			throw new Error('음악 임베드 HTML을 입력해 주세요.');
+		}
+		return {
+			provider: '',
+			html: embed.html,
+			date: parseMusicDate(embed.date),
+		};
+	}
+
+	const { url: rawUrl, date } = embed;
 	let url: URL;
 	try {
 		url = new URL(rawUrl);
@@ -226,7 +268,7 @@ export function createMusicPlayer({ url: rawUrl, date }: (typeof musicEmbeds)[nu
 	throw new Error(`지원하지 않는 음악 서비스 URL입니다: ${rawUrl}`);
 }
 
-export function createMusicEmbed({ title, embeds, description = '' }: (typeof musicEmbeds)[number]): EmbeddedMusic {
+export function createMusicEmbed({ title, embeds, description = '' }: MusicEmbed): EmbeddedMusic {
 	if (embeds.length === 0) {
 		throw new Error(`음악 섹션에 임베드 URL을 하나 이상 입력해 주세요: ${title}`);
 	}
@@ -241,6 +283,7 @@ export type MusicData = {
 	tracks: MusicFile[];
 	folders: MusicFolder[];
 	embeddedMusic: EmbeddedMusic[];
+	entries: MusicCatalogItem[];
 	totalTracks: number;
 	totalEmbeddedPlayers: number;
 	hasMusic: boolean;
@@ -280,8 +323,9 @@ export async function getMusicData(): Promise<MusicData> {
 				const trackMeta = musicTrackMetadata[relativePath];
 
 				const dateInfo = resolveTrackDate(trackMeta);
-				const date = dateInfo.date;
-				const dateString = dateInfo.dateString;
+				const folderDateInfo = resolveFolderDate(folder, folderMetadataByName.get(folder));
+				const date = dateInfo.date ?? folderDateInfo.date;
+				const dateString = dateInfo.dateString ?? folderDateInfo.dateString;
 				const description = trackMeta?.description || '';
 
 				// Preview assets in public/music-previews
@@ -330,9 +374,12 @@ export async function getMusicData(): Promise<MusicData> {
 		await collectMusic(musicRoot);
 	}
 
+	const folderCatalogOrder = new Map(
+		musicCatalog.flatMap((entry, index) => entry.type === 'folder' ? [[entry.folder, index]] : [])
+	);
 	const folders: MusicFolder[] = [...folderMap.entries()]
 		.map(([name, files]) => {
-			const metadata = musicFolderMetadata[name];
+			const metadata = folderMetadataByName.get(name);
 			const folderPath = files[0]?.folderSlug ?? name;
 			const folderDateInfo = resolveFolderDate(name, metadata);
 			return {
@@ -341,13 +388,36 @@ export async function getMusicData(): Promise<MusicData> {
 				index: 0,
 				description: metadata?.description ?? '',
 				date: folderDateInfo.date,
-				files: files.sort((a, b) => a.name.localeCompare(b.name, 'ko')),
+				files: files.sort(compareMusicDate),
 			};
 		})
-		.sort((a, b) => a.name.localeCompare(b.name, 'ko'))
+		.sort((a, b) => {
+			const aOrder = folderCatalogOrder.get(a.name);
+			const bOrder = folderCatalogOrder.get(b.name);
+			if (aOrder !== undefined && bOrder !== undefined) return aOrder - bOrder;
+			if (aOrder !== undefined) return -1;
+			if (bOrder !== undefined) return 1;
+			return a.name.localeCompare(b.name, 'ko');
+		})
 		.map((f, index) => ({ ...f, index }));
 
-	const embeddedMusic = musicEmbeds.map(createMusicEmbed);
+	const foldersByName = new Map(folders.map((folder) => [folder.name, folder]));
+	const entries: MusicCatalogItem[] = musicCatalog.flatMap((entry) => {
+		if (entry.type === 'folder') {
+			const folder = foldersByName.get(entry.folder);
+			return folder ? [{ type: 'folder' as const, folder }] : [];
+		}
+		return [{ type: 'embed' as const, music: createMusicEmbed(entry) }];
+	});
+	const registeredFolders = new Set(
+		entries.flatMap((entry) => entry.type === 'folder' ? [entry.folder.name] : [])
+	);
+	entries.push(
+		...folders
+			.filter((folder) => !registeredFolders.has(folder.name))
+			.map((folder) => ({ type: 'folder' as const, folder }))
+	);
+	const embeddedMusic = entries.flatMap((entry) => entry.type === 'embed' ? [entry.music] : []);
 	const totalTracks = allTracks.length;
 	const totalEmbeddedPlayers = embeddedMusic.reduce((count, music) => count + music.players.length, 0);
 	const hasMusic = folders.length > 0 || embeddedMusic.length > 0;
@@ -356,6 +426,7 @@ export async function getMusicData(): Promise<MusicData> {
 		tracks: allTracks,
 		folders,
 		embeddedMusic,
+		entries,
 		totalTracks,
 		totalEmbeddedPlayers,
 		hasMusic,
