@@ -161,14 +161,14 @@ function createCoverSvg({ title, date, width = 1200, height = 500 }) {
       font-size: ${titleFontSize}px;
       font-weight: 500;
       fill: #363636;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.02rem;
     }
     .date {
       font-family: "Pretendard", ui-sans-serif, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
       font-size: ${dateFontSize}px;
       font-weight: 400;
       fill: #737373;
-      letter-spacing: -0.01em;
+      letter-spacing: -0.01rem;
     }
     .link {
       font-family: "Pretendard", ui-sans-serif, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;

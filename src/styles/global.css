@@ -147,11 +147,11 @@ main {
 }
 
 main :where(h2, h3, h4, h5, h6) {
-  margin-block: 1.25em 0.5em;
+  margin-block: 1.25rem 0.5rem;
 }
 
 main :where(p, ul, ol) {
-  margin-block: 1em;
+  margin-block: 1rem;
 }
 
 main :where(p) {
@@ -159,11 +159,11 @@ main :where(p) {
 }
 
 main :where(ul, ol) {
-  padding-inline-start: 1.5em;
+  padding-inline-start: 1.5rem;
 }
 
 main :where(li + li) {
-  margin-block-start: 0.25em;
+  margin-block-start: 0.25rem;
 }
 
 header {
@@ -177,7 +177,7 @@ pre {
   overflow-x: auto;
   border-radius: var(--radius-pre);
 
-  padding: 1em;
+  padding: 1rem;
 }
 img, image {
   margin: 0.1rem auto;
@@ -192,7 +192,7 @@ img, image {
   box-shadow: var(--box-shadow);
 }
 .captioned-figure {
-  margin: 1.5em 0;
+  margin: 1.5rem 0;
 }
 
 .captioned-figure > p,
@@ -205,7 +205,7 @@ figcaption {
   margin-top: 0.5rem;
   text-align: center;
   color: var(--link-color);
-  font-size: 0.9em;
+  font-size: 0.9rem;
   font-weight: var(--font-weight-figcaption);
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -214,9 +214,9 @@ figcaption {
 :not(pre) > code {
   background-color: var(--bg-color-two);
   border-radius: var(--radius-inline-code);
-  padding: 0.2em 0.4em;
+  padding: 0.2rem 0.4rem;
   line-height: 1.6;
-  font-size: 0.83em;
+  font-size: 0.83rem;
 }
 
 /* 기본 blockquote */
@@ -279,26 +279,26 @@ tbody tr:last-child td {
 }
 
 hr {
-  margin-top: 1.5em;
-  margin-bottom: 1.5em;
+  margin-top: 1.5rem;
+  margin-bottom: 1.5rem;
   
 }
 
 .katex-display {
-  font-size: 1.2em;
-  margin: 1.5em 0;
+  font-size: 1.2rem;
+  margin: 1.5rem 0;
 }
 
 @media (max-width: 768px) {
   .katex-display {
-    font-size: 1.05em;
+    font-size: 1.05rem;
     overflow-x: auto;
     overflow-y: hidden;
   }
 }
 
 big {
-  font-size: 1.3em;
+  font-size: 1.3rem;
 }
 
 h1 {
