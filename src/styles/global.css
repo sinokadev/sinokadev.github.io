@@ -155,7 +155,7 @@ main :where(p, ul, ol) {
 }
 
 main :where(p) {
-  font-size: 1.01rem;
+  font-size: 17px;
 }
 
 main :where(ul, ol) {
