@@ -154,6 +154,10 @@ main :where(p, ul, ol) {
   margin-block: 1em;
 }
 
+main :where(p) {
+  font-size: 1.01rem;
+}
+
 main :where(ul, ol) {
   padding-inline-start: 1.5em;
 }
