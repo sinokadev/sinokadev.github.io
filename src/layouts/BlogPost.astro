@@ -16,7 +16,7 @@ const giscusTheme = import.meta.env.DEV ? 'light' : 'https://sinoka.dev/giscus-t
 	<style slot="head">
 		main {
 			width: 100%;
-			max-width: 100%;
+			max-width: 752px;
 		}
 		.hero-image {
 			width: 100%;
@@ -26,9 +26,10 @@ const giscusTheme = import.meta.env.DEV ? 'light' : 'https://sinoka.dev/giscus-t
 			padding: 0;
 		}
 		.title h1 {
-			font-size: 1.8rem;
+			font-size: 2rem;
 			margin: 0;
 			line-height: 1.25;
+			font-weight: var(--font-weight-post-heading);
 		}
 		.title h1.has-description {
 			margin-bottom: 0;
